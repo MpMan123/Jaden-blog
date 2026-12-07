@@ -1,0 +1,32 @@
+name: jaden-blog
+services:
+  cms:
+    image: ${JADEN_IMAGE:?Set JADEN_IMAGE to the CMS image digest}
+    restart: unless-stopped
+    env_file: ./cms.env
+    environment:
+      CMS_RUNTIME: '1'
+      BLOG_BASE_PATH: /jaden-blog
+      CMS_DB_PATH: /data/posts.sqlite
+    ports:
+      - '127.0.0.1:3100:3000'
+    volumes:
+      - type: bind
+        source: ./data
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/jaden-blog/api/cms/public/?type=note',
+          { signal: AbortSignal.timeout(4000) }).then(response => {
+          if (!response.ok) process.exitCode = 1;
+          }).catch(() => { process.exitCode = 1; });
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s

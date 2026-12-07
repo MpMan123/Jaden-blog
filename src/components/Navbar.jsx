@@ -2,6 +2,8 @@
 
 import { useLocation, Link } from "react-router-dom";
 import { Breadcrumb } from "antd";
+import BlogSearch from '@/features/search/BlogSearch';
+import AdminAvatarLink from './AdminAvatarLink';
 
 const Navbar = () => {
     const location = useLocation();
@@ -32,9 +34,10 @@ const Navbar = () => {
     };
 
     return (
-        <header className="sticky top-0 z-40 bg-surface/85 backdrop-blur-md border-b border-outline-variant flex justify-between items-center w-full px-8 h-16 max-w-[calc(1100px+24px)] mx-auto">
+        <header className="sticky top-0 z-40 bg-surface/85 backdrop-blur-md border-b border-outline-variant flex justify-between items-center gap-4 w-full px-4 md:px-8 h-16 max-w-[calc(1100px+24px)] mx-auto">
             {/* Left Section: Logo & Breadcrumbs */}
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-3 md:gap-6">
+                <div className="md:hidden"><AdminAvatarLink compact /></div>
                 <span className="font-label-code text-sm font-bold text-primary tracking-tighter">
                     jaden.blog
                 </span>
@@ -45,16 +48,7 @@ const Navbar = () => {
                 </div>
             </div>
 
-            {/* Right Section: Grep Search & Actions */}
-            <div className="flex items-center gap-4">
-                <div className="relative hidden sm:block">
-                    <input 
-                        type="text"
-                        placeholder="&gt; grep search..." 
-                        className="bg-surface-container-low border border-outline-variant rounded-sm py-1 px-3 text-xs font-label-code text-on-surface-variant focus:border-primary focus:outline-none focus:ring-0 w-44 placeholder:text-outline transition-all duration-300"
-                    />
-                </div>
-            </div>
+            <BlogSearch />
         </header>
     );
 };

@@ -1,12 +1,13 @@
 "use client";
 import { Link } from 'react-router-dom';
+import { PublishedPosts } from '@/features/cms/PublicPosts';
 
 const ctfContext = require.context('@/pages/WriteUp', false, /\.jsx$/);
 const writeUpLinks = ctfContext.keys().map(key => {
     const name = key.match(/\.\/(.+)\.jsx$/)[1];
     const label = name.replace(/([a-z])([A-Z0-9])/g, '$1 $2');
     return {
-        path: `/WriteUp/${name}`,
+        path: `/writeup/${name}`,
         name: name,
         label: label
     };
@@ -19,6 +20,7 @@ const WriteUp = () => {
         <h2 className="font-headline-md text-2xl text-on-surface font-semibold">Writeups</h2>
       </div>
       <div className="markdown-content">
+        <PublishedPosts type="writeup" />
         <p>This is where I write my writeups.</p>
         <ul className="mt-6 space-y-3">
           {writeUpLinks.map(link => (

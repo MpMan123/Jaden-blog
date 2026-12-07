@@ -31,7 +31,7 @@ const Home = () => {
             title: "Global Offset Table & Procedure Linkage Table (GOT-PLT)",
             tags: ["pwn", "security"],
             summary: "Deep dive into dynamic linking internals, exploring how the Global Offset Table and Procedure Linkage Table operate and how they can be hijacked in binary exploitation.",
-            link: "/archive#got_plt"
+            link: "/archive#got-plt"
         },
         {
             date: "2026.05.15",

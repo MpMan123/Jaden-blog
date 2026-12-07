@@ -1,0 +1,49 @@
+.markdown {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  color: var(--color-on-surface-variant);
+}
+
+.markdown :is(h2, h3, h4) {
+  margin-block: 1.4em 0.4em;
+  color: var(--color-on-surface);
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.markdown h2 { font-size: 1.5rem; }
+.markdown h3 { font-size: 1.2rem; }
+.markdown h4 { font-size: 1.05rem; }
+
+.markdown :is(p, ul, ol, table, pre, blockquote) { margin-block: 0.85em; }
+.markdown :is(ul, ol) { padding-inline-start: 1.5em; }
+.markdown ul { list-style: disc; }
+.markdown ol { list-style: decimal; }
+.markdown a { color: var(--color-primary); text-decoration: underline; }
+
+.markdown :is(pre, table) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.markdown pre {
+  padding: 1rem;
+  border-radius: 0.5rem;
+  background: var(--color-surface-container);
+  font-size: 0.875rem;
+}
+
+.markdown :is(th, td) {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--color-outline-variant);
+  text-align: start;
+}
+
+.markdown blockquote {
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--color-primary);
+}
+
+.markdown img { max-width: 100%; height: auto; }

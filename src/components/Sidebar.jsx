@@ -8,8 +8,7 @@ import {
     LinkedinOutlined,
     MailOutlined
 } from "@ant-design/icons";
-import Image from "next/image";
-import logo from "../../public/Logo.jpg";
+import AdminAvatarLink from './AdminAvatarLink';
 
 const Sidebar = () => {
     const navigate = useNavigate();
@@ -20,7 +19,7 @@ const Sidebar = () => {
 
     // Dynamic sidebar tabs array for auto rendering
     const sidebarTab = [
-        { label: 'Journal', path: '/home', icon: 'terminal' },
+        { label: 'Journal', path: '/', icon: 'terminal' },
         { label: 'Projects', path: '/project', icon: 'code' },
         { label: 'Archive', path: '/archive', icon: 'menu_book' },
         { label: 'Write Up', path: '/writeup', icon: 'rate_review' },
@@ -54,14 +53,11 @@ const Sidebar = () => {
 
     // Define content for different pages
     const sidebarConfigs = {
-        '/home': {
-            items: []
-        },
         '/archive': {
             items: [
-                { key: '#com_architecture', label: 'Computer Architecture' },
+                { key: '#com-architecture', label: 'Computer Architecture' },
                 { key: '#os', label: 'Operating System' },
-                { key: '#got_plt', label: 'GOT-PLT' },
+                { key: '#got-plt', label: 'GOT-PLT' },
                 { key: '#fmt', label: 'Format String' },
                 { key: '#rop', label: 'ROP-Return Oriented Programming' },
                 { key: '#ret2libc', label: 'Return to Libc'},
@@ -81,10 +77,10 @@ const Sidebar = () => {
     // Get config based on current path
     const currentConfig = Object.entries(sidebarConfigs).find(([path]) =>
         location.pathname.startsWith(path)
-    )?.[1] || sidebarConfigs['/home'];
+    )?.[1];
 
     const isActive = (path) => {
-        if (path === '/home' && location.pathname === '/') return true;
+        if (path === '/') return location.pathname === '/';
         return location.pathname.startsWith(path);
     };
 
@@ -104,14 +100,8 @@ const Sidebar = () => {
         <aside className="h-screen w-64 fixed left-0 top-0 bg-surface-container-low border-r border-outline-variant flex flex-col py-8 px-4 z-50">
             {/* Brand / Profile */}
             <div className="mb-12 px-4">
-                <div className="w-14 h-14 mb-4 overflow-hidden rounded bg-surface-container-high border border-outline-variant">
-                    <Image
-                        src={logo}
-                        alt="Jaden's terminal-style profile avatar"
-                        width={48}
-                        height={48}
-                        className="w-full h-full object-cover grayscale opacity-80 hover:grayscale-0 hover:opacity-100 transition-all duration-300"
-                    />
+                <div className="mb-4">
+                    <AdminAvatarLink />
                 </div>
                 <h1 className="font-label-code text-sm font-bold text-primary mb-1">{terminalText}</h1>
                 <p className="font-label-code text-[10px] text-on-surface-variant uppercase tracking-wider">IT Systems &amp; Architecture</p>
@@ -135,7 +125,7 @@ const Sidebar = () => {
                 ))}
 
                 {/* Submenu Index Indicator */}
-                {currentConfig.items && currentConfig.items.length > 0 && (
+                {currentConfig?.items?.length > 0 && (
                     <div className="pt-4 mt-4 border-t border-outline-variant/30 pl-4 space-y-1.5 animate-fade-in">
                         <p className="font-label-caps text-[10px] text-outline uppercase tracking-wider mb-2">Section Index</p>
                         {currentConfig.items.map(item => (

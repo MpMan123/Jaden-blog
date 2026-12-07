@@ -1,0 +1,123 @@
+name: Jaden Blog CMS CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - name: Build static export
+        run: npm run build
+        env:
+          CMS_RUNTIME: '0'
+      - name: Build CMS
+        run: npm run build
+        env:
+          CMS_RUNTIME: '1'
+
+  package:
+    if: >-
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      (vars.CMS_DEPLOY_ENABLED == 'true' || github.event_name == 'workflow_dispatch')
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Set image name
+        id: image
+        shell: bash
+        run: printf 'name=ghcr.io/%s\n' "${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish CMS image
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Verify the published CMS image
+        shell: bash
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+        run: |
+          container=$(docker run --rm -d -p 127.0.0.1::3000 -e CMS_DB_PATH=/tmp/posts.sqlite "$IMAGE")
+          trap 'docker stop "$container" >/dev/null || true' EXIT
+          address=$(docker port "$container" 3000/tcp)
+          curl --fail --silent --show-error --retry 12 --retry-delay 2 --retry-connrefused \
+            "http://$address/jaden-blog/api/cms/search/?q=gdb&limit=1" |
+            jq -e '.results[0].url == "/jaden-blog/archive/#gdb"'
+      - name: Record image digest
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+        run: |
+          printf 'CMS image: `%s`\n' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    if: vars.CMS_DEPLOY_ENABLED == 'true'
+    needs: package
+    runs-on: ubuntu-latest
+    environment: cms-production
+    concurrency:
+      group: cms-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+      - name: Deploy current main to the VM
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ needs.package.outputs.image }}
+          CMS_SSH_HOST: ${{ secrets.CMS_SSH_HOST }}
+          CMS_SSH_USER: ${{ secrets.CMS_SSH_USER }}
+          CMS_SSH_KEY: ${{ secrets.CMS_SSH_KEY }}
+          CMS_SSH_KNOWN_HOSTS: ${{ secrets.CMS_SSH_KNOWN_HOSTS }}
+        run: |
+          current_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ $current_sha != "$GITHUB_SHA" ]]; then
+            echo 'A newer commit is on main. Skipping this deployment.'
+            exit 0
+          fi
+
+          : "${CMS_SSH_HOST:?Set CMS_SSH_HOST}" "${CMS_SSH_USER:?Set CMS_SSH_USER}"
+          : "${CMS_SSH_KEY:?Set CMS_SSH_KEY}" "${CMS_SSH_KNOWN_HOSTS:?Set CMS_SSH_KNOWN_HOSTS}"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f -- "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir -- "$ssh_dir"' EXIT
+          printf '%s\n' "$CMS_SSH_KEY" | tr -d '\r' > "$ssh_dir/key"
+          printf '%s\n' "$CMS_SSH_KNOWN_HOSTS" | tr -d '\r' > "$ssh_dir/known_hosts"
+
+          printf -v remote_command 'bash -s -- %q' "$IMAGE"
+          ssh -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" \
+            -o ConnectTimeout=15 -- "$CMS_SSH_USER@$CMS_SSH_HOST" "$remote_command" < deploy/release.sh

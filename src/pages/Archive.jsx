@@ -1,4 +1,5 @@
 import Content from '../components/Content';
+import { PublishedPosts } from '@/features/cms/PublicPosts';
 
 const archiveContext = require.context('@/content/archive', false, /\.md$/);
 
@@ -30,6 +31,7 @@ const Archive = () => {
         <span className="font-label-code text-xs text-on-surface-variant tracking-wider uppercase">{menuItems.length} DOCS_FOUND</span>
       </div>
       <div className="markdown-content">
+        <PublishedPosts type="note" />
         <Content menuItems={menuItems} />
       </div>
     </div>
